@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ركن القراءة VR</title>
+<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+<style>
+body{margin:0}
+#panel{position:fixed;z-index:9999;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;direction:rtl;font:14px sans-serif;color:#fff;pointer-events:none}
+#design{display:contents}
+[hidden]{display:none!important}
+button{pointer-events:auto;padding:8px 10px;border:0;border-radius:8px;background:#2f4a43;color:#fff}
+#status{background:#2f4a43;border-radius:8px;padding:8px}
+#status:empty{display:none}
+</style>
+</head>
+<body>
+<div id="panel">
+  <span id="design">
+    <button onclick="color('#D9D3C5')">كرسي بيج</button>
+    <button onclick="color('#4F6D7A')">كرسي أزرق</button>
+    <button onclick="moveChair(-0.55)">ترتيب أ</button>
+    <button onclick="moveChair(-1.2)">ترتيب ب</button>
+    <button onclick="wall('#8C9C94')">حائط أخضر رمادي</button>
+    <button onclick="wall('#E0D2BC')">حائط بيج</button>
+    <button onclick="resetRoom()">إعادة ضبط</button>
+  </span>
+  <button id="enter">دخول VR</button>
+  <button id="exit" hidden>خروج من VR</button>
+  <button id="reset" hidden>إعادة التمركز</button>
+  <span id="status"></span>
+</div>
+
+<a-scene vr-mode-ui="enabled: false" background="color: #CFC9BC">
+  <a-entity light="type: ambient; color: #fff4e6; intensity: 1.6"></a-entity>
+  <a-entity light="type: directional; color: #fffaf0; intensity: 1.1" position="2 2 1"></a-entity>
+  <a-entity light="type: point; color: #ffc46b; intensity: 1.4; distance: 1.8" position="0.4 1.02 -2.25"></a-entity>
+  <a-entity light="type: point; color: #ffd28a; intensity: 0.7; distance: 1.2" position="-1.05 1.5 -2.2"></a-entity>
+
+  <!-- الأرضية والسقف والحوائط -->
+  <a-box position="-0.35 -0.05 -1" width="3.3" height="0.1" depth="3.4" color="#C49A6C"></a-box>
+  <a-box position="-0.35 2.7 -1" width="3.3" height="0.1" depth="3.4" color="#E9E5DC"></a-box>
+  <a-box class="wall" position="-0.35 1.325 -2.65" width="3.3" height="2.65" depth="0.1" color="#8C9C94"></a-box>
+  <a-box class="wall" position="-2.05 1.325 -1" width="0.1" height="2.65" depth="3.4" color="#8C9C94"></a-box>
+  <a-box class="wall" position="1.35 1.325 -1" width="0.1" height="2.65" depth="3.4" color="#8C9C94"></a-box>
+  <a-box position="-0.35 0.07 -2.59" width="3.3" height="0.14" depth="0.02" color="#EDEAE2"></a-box>
+
+  <!-- الشباك والستارة -->
+  <a-box position="1.29 1.2 -1.5" width="0.02" height="2.25" depth="1" color="#F4F2EC"></a-box>
+  <a-plane position="1.275 1.2 -1.5" rotation="0 -90 0" width="0.85" height="2.1" material="shader: flat; color: #EAF4F8"></a-plane>
+  <a-cylinder position="1.15 2.45 -1.7" rotation="90 0 0" radius="0.015" height="1.8" color="#3B332C"></a-cylinder>
+  <a-entity id="curtain"></a-entity>
+
+  <!-- أرفف الكتب -->
+  <a-entity id="shelves"></a-entity>
+
+  <!-- أباجورة الحائط -->
+  <a-cylinder position="-1.17 1.6 -2.57" rotation="90 0 0" radius="0.05" height="0.03" color="#B9B9B5"></a-cylinder>
+  <a-cylinder position="-1.11 1.65 -2.47" rotation="50 0 -35" radius="0.012" height="0.24" color="#B9B9B5"></a-cylinder>
+  <a-sphere position="-1.04 1.6 -2.36" radius="0.08" scale="1 0.75 1" material="color: #FFE7B5; emissive: #FFD486; emissiveIntensity: 0.8"></a-sphere>
+
+  <!-- الكرسي -->
+  <a-entity id="chair" position="-0.55 0 -2" rotation="0 18 0">
+    <a-box class="chairColor" position="0 0.39 0.03" width="0.78" height="0.14" depth="0.68" color="#D9D3C5"></a-box>
+    <a-box class="chairColor" position="0 0.5 0.08" width="0.6" height="0.11" depth="0.58" color="#D9D3C5"></a-box>
+    <a-box class="chairColor" position="0 0.78 -0.3" rotation="-10 0 0" width="0.62" height="0.72" depth="0.14" color="#D9D3C5"></a-box>
+    <a-box class="chairColor" position="-0.34 0.87 -0.24" rotation="-10 18 0" width="0.1" height="0.52" depth="0.22" color="#D9D3C5"></a-box>
+    <a-box class="chairColor" position="0.34 0.87 -0.24" rotation="-10 -18 0" width="0.1" height="0.52" depth="0.22" color="#D9D3C5"></a-box>
+    <a-box class="chairColor" position="-0.36 0.55 0.04" width="0.12" height="0.24" depth="0.62" color="#D9D3C5"></a-box>
+    <a-box class="chairColor" position="0.36 0.55 0.04" width="0.12" height="0.24" depth="0.62" color="#D9D3C5"></a-box>
+    <a-cylinder class="chairColor" position="-0.36 0.68 0.04" rotation="90 0 0" radius="0.065" height="0.62" color="#D9D3C5"></a-cylinder>
+    <a-cylinder class="chairColor" position="0.36 0.68 0.04" rotation="90 0 0" radius="0.065" height="0.62" color="#D9D3C5"></a-cylinder>
+    <a-sphere position="-0.08 0.72 -0.1" rotation="-20 0 -25" radius="0.24" scale="1.1 0.85 0.4" color="#EFE2C8"></a-sphere>
+    <a-cylinder position="-0.32 0.16 -0.25" rotation="12 0 -12" radius="0.025" height="0.34" color="#8B5A32"></a-cylinder>
+    <a-cylinder position="0.32 0.16 -0.25" rotation="12 0 12" radius="0.025" height="0.34" color="#8B5A32"></a-cylinder>
+    <a-cylinder position="-0.32 0.16 0.3" rotation="-12 0 -12" radius="0.025" height="0.34" color="#8B5A32"></a-cylinder>
+    <a-cylinder position="0.32 0.16 0.3" rotation="-12 0 12" radius="0.025" height="0.34" color="#8B5A32"></a-cylinder>
+  </a-entity>
+
+  <!-- الترابيزة وما عليها -->
+  <a-entity position="0.42 0 -2.3">
+    <a-cylinder position="0 0.5 0" radius="0.26" height="0.04" color="#4A2A1C"></a-cylinder>
+    <a-cylinder position="-0.17 0.24 0.08" rotation="0 0 -7" radius="0.018" height="0.5" color="#4A2A1C"></a-cylinder>
+    <a-cylinder position="0.17 0.24 0.08" rotation="0 0 7" radius="0.018" height="0.5" color="#4A2A1C"></a-cylinder>
+    <a-cylinder position="0 0.24 -0.17" rotation="-7 0 0" radius="0.018" height="0.5" color="#4A2A1C"></a-cylinder>
+    <a-cylinder position="-0.11 0.63 0" radius="0.04" height="0.22" material="color: #CFE3E6; opacity: 0.45; transparent: true"></a-cylinder>
+    <a-entity id="flowers" position="-0.11 0.72 0"></a-entity>
+    <a-cylinder position="-0.04 0.555 0.14" radius="0.035" height="0.07" color="#F2EFE8"></a-cylinder>
+    <a-box position="0.07 0.56 0.02" width="0.22" height="0.08" depth="0.14" color="#E8E4DA"></a-box>
+    <!-- المصباح الأسود -->
+    <a-cylinder position="0.17 0.57 -0.08" radius="0.045" height="0.1" color="#222222"></a-cylinder>
+    <a-cylinder position="0.17 0.9 -0.08" radius="0.009" height="0.66" color="#222222"></a-cylinder>
+    <a-cylinder position="0.07 1.23 -0.08" rotation="0 0 90" radius="0.009" height="0.2" color="#222222"></a-cylinder>
+    <a-cone position="-0.04 1.16 -0.08" rotation="0 0 -20" radius-bottom="0.08" radius-top="0.015" height="0.13" color="#222222"></a-cone>
+  </a-entity>
+
+  <!-- السلة -->
+  <a-entity position="0.36 0 -1.95">
+    <a-cylinder position="0 0.14 0" radius="0.23" height="0.27" color="#A99C8A"></a-cylinder>
+    <a-torus position="0 0.28 0" rotation="90 0 0" radius="0.21" radius-tubular="0.022" color="#8F8270"></a-torus>
+    <a-torus position="0 0.15 0" rotation="90 0 0" radius="0.23" radius-tubular="0.012" color="#8F8270"></a-torus>
+    <a-sphere position="0 0.27 0" radius="0.17" scale="1 0.3 1" color="#D8CDB8"></a-sphere>
+  </a-entity>
+
+  <a-camera id="view" position="0 1.35 0.3" fov="65" look-controls="magicWindowTrackingEnabled: false" wasd-controls="acceleration: 18"></a-camera>
+</a-scene>
+
+<script>
+function add(parent,tag,attrs){
+  const e=document.createElement(tag);
+  for(const k in attrs)e.setAttribute(k,attrs[k]);
+  document.querySelector(parent).appendChild(e);
+}
+function box(x,y,z,w,h,d,c){add('#shelves','a-box',{position:`${x} ${y} ${z}`,width:w,height:h,depth:d,color:c});}
+
+// أرقام ثابتة علشان الكتب تظهر بنفس الشكل كل مرة
+let seed=7;
+function rand(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+const bookColors=['#E9E3D5','#D8CDB6','#F1EEE6','#2F5661','#6E2B25','#232A33','#8A5A35','#56705A'];
+const pick=()=>bookColors[Math.floor(rand()*bookColors.length)];
+
+function standing(from,to,y){
+  for(let x=from;x<to;){
+    const w=0.025+rand()*0.022, h=0.22+rand()*0.09;
+    box(x+w/2,y+h/2,-2.48,w*0.92,h,0.17,pick());
+    x+=w;
+  }
+}
+function stack(x,y,n){
+  for(let i=0;i<n;i++)box(x+(rand()-0.5)*0.02,y+0.018+i*0.036,-2.48,0.19+rand()*0.05,0.032,0.17,pick());
+}
+
+[2.04,1.62,1.19].forEach(y=>{
+  box(-0.27,y,-2.47,1.88,0.04,0.26,'#A8733F');
+  [-1.08,-0.27,0.54].forEach(x=>box(x,y-0.07,-2.55,0.04,0.1,0.09,'#8B5A32'));
+});
+stack(-1.09,2.06,7); standing(-0.97,-0.34,2.06); stack(-0.21,2.06,6); stack(0.02,2.06,4); standing(0.12,0.3,2.06);
+box(0.55,2.11,-2.48,0.18,0.1,0.16,'#6B4226');
+standing(-1.19,-0.55,1.64); stack(-0.42,1.64,5); stack(-0.19,1.64,5); standing(-0.06,0.63,1.64);
+stack(-1.08,1.21,3); standing(-0.96,-0.15,1.21); stack(0.01,1.21,5); standing(0.15,0.48,1.21);
+
+// طيات الستارة
+for(let i=0;i<9;i++)
+  add('#curtain','a-cylinder',{position:`${i%2?1.13:1.17} 1.22 ${-2.45+i*0.075}`,radius:0.055,height:2.44,color:i%2?'#C9C0AE':'#BDB39F'});
+
+// الورد
+for(let i=0;i<22;i++){
+  const x=(rand()-0.5)*0.24, y=0.04+rand()*0.22, z=(rand()-0.5)*0.12;
+  add('#flowers','a-sphere',{position:`${x} ${y} ${z}`,radius:i%3?0.022:0.016,color:i%3?'#5F7D4A':'#F5F1DC'});
+}
+
+function color(c){document.querySelectorAll('.chairColor').forEach(e=>e.setAttribute('color',c));}
+function moveChair(x){document.querySelector('#chair').setAttribute('position',{x,y:0,z:-2});}
+function wall(c){document.querySelectorAll('.wall').forEach(e=>e.setAttribute('color',c));}
+function resetRoom(){color('#D9D3C5');moveChair(-0.55);wall('#8C9C94');}
+
+const scene=document.querySelector('a-scene'), view=document.querySelector('#view');
+const enter=document.querySelector('#enter'), exit=document.querySelector('#exit'), reset=document.querySelector('#reset'), status=document.querySelector('#status');
+scene.addEventListener('loaded',()=>{
+  const T=AFRAME.THREE, renderer=scene.renderer, stereo=new T.StereoCamera();
+  stereo.eyeSep=0.064; stereo.aspect=0.5;
+  const original=renderer.render.bind(renderer), size=new T.Vector2();
+  let active=false, saved, raw=null, reference=null;
+  const euler=new T.Euler(), q=new T.Quaternion(), z=new T.Vector3(0,0,1), fix=new T.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5));
+  const rad=T.MathUtils.degToRad;
+
+  function orientation(e){
+    if(e.alpha==null||e.beta==null||e.gamma==null)return;
+    const angle=screen.orientation?.angle ?? window.orientation ?? 0;
+    euler.set(rad(e.beta),rad(e.alpha),-rad(e.gamma),'YXZ');
+    raw=new T.Quaternion().setFromEuler(euler).multiply(fix).multiply(q.setFromAxisAngle(z,-rad(angle)));
+    if(!reference){reference=raw.clone();status.textContent='التتبع يعمل';}
+    view.object3D.quaternion.copy(saved.rotation).multiply(reference.clone().invert().multiply(raw));
+  }
+
+  // رسم المشهد مرتين: كاميرا لكل عين
+  renderer.render=function(world,camera){
+    if(!active || camera!==scene.camera)return original(world,camera);
+    camera.updateMatrixWorld(true); stereo.update(camera);
+    renderer.getSize(size); const w=Math.floor(size.x/2), h=size.y;
+    renderer.setScissorTest(true);
+    renderer.setViewport(0,0,w,h);renderer.setScissor(0,0,w,h);original(world,stereo.cameraL);
+    renderer.setViewport(w,0,size.x-w,h);renderer.setScissor(w,0,size.x-w,h);original(world,stereo.cameraR);
+    renderer.setScissorTest(false);renderer.setViewport(0,0,size.x,h);
+  };
+
+  enter.onclick=async()=>{
+    if(!window.isSecureContext){status.textContent='استخدم رابط HTTPS لتشغيل الحساسات';return;}
+    if(!window.DeviceOrientationEvent){status.textContent='حساس الاتجاه غير متاح';return;}
+    try{
+      if(typeof DeviceOrientationEvent.requestPermission==='function' && await DeviceOrientationEvent.requestPermission()!=='granted'){status.textContent='تم رفض الإذن';return;}
+    }catch(e){status.textContent='تعذر الحصول على إذن الحساس';return;}
+    saved={rotation:view.object3D.quaternion.clone()}; reference=null; raw=null;
+    view.setAttribute('look-controls','enabled',false);view.setAttribute('wasd-controls','enabled',false);
+    active=true;document.querySelector('#design').hidden=true;enter.hidden=true;exit.hidden=false;reset.hidden=false;
+    status.textContent='امسك الموبايل بالعرض';
+    window.addEventListener('deviceorientation',orientation);
+  };
+  reset.onclick=()=>{if(raw)reference=raw.clone();};
+  exit.onclick=()=>{
+    active=false;window.removeEventListener('deviceorientation',orientation);
+    view.object3D.quaternion.copy(saved.rotation);
+    view.setAttribute('look-controls','enabled',true);view.setAttribute('wasd-controls','enabled',true);
+    document.querySelector('#design').hidden=false;enter.hidden=false;exit.hidden=true;reset.hidden=true;status.textContent='';
+  };
+});
+</script>
+</body>
+</html>
