@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VR Foyer</title>
+<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+<style>
+body{margin:0;font:14px sans-serif}
+#panel,#exit{position:fixed;z-index:9999;top:8px;color:#fff;background:#3f362f;border:0;border-radius:8px;padding:8px}
+#panel{left:8px;right:8px}
+#panel button{padding:9px;margin:2px}
+#exit{left:50%;transform:translateX(-50%)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="panel">
+  <button onclick="paint('wall','#C9C2B4')">Ivory wall</button>
+  <button onclick="paint('wall','#97A593')">Green wall</button>
+  <button onclick="paint('flower','#E8A82E')">Yellow flowers</button>
+  <button onclick="paint('flower','#C62848')">Red flowers</button>
+  <button id="enter">Enter VR</button>
+  <span id="status"></span>
+</div>
+<button id="exit" hidden>Exit VR</button>
+<a-scene vr-mode-ui="enabled: false" background="color: #C9C2B4">
+  <a-entity light="type: ambient; intensity: 0.75"></a-entity>
+  <a-entity light="type: directional; intensity: 0.35" position="1 3 1"></a-entity>
+  <a-entity light="type: point; intensity: 0.6; distance: 6" position="0 2.6 -2"></a-entity>
+  <a-camera id="view" position="0 1.6 0.6" look-controls="magicWindowTrackingEnabled: false"></a-camera>
+</a-scene>
+<script>
+const scene=document.querySelector('a-scene'), view=document.querySelector('#view');
+const $=id=>document.getElementById(id);
+const mats={};
+function paint(name,c){mats[name]?.color.set(c);}
+
+function build(){
+  const T=AFRAME.THREE, room=new T.Group(), R=3.2, TAU=Math.PI*2;
+  room.position.z=-2; scene.object3D.add(room);
+  const mat=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.6,...o});
+  const add=(geo,m,x=0,y=0,z=0,parent=room)=>{const e=new T.Mesh(geo,m);e.position.set(x,y,z);parent.add(e);return e;};
+  const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));
+    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;};
+  const disc=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();};
+  const ring=(r,h,y,m)=>add(new T.CylinderGeometry(r,r,h,96,1,true),m,0,y,0);
+
+  // Marble star floor
+  const floor=tex(1024,1024,g=>{
+    const c=512;
+    disc(g,c,c,512,'#b9d0d2'); disc(g,c,c,470,'#3b281e'); disc(g,c,c,450,'#e9e2d2'); disc(g,c,c,420,'#3b281e');
+    const petal=(a,r1,r2,w)=>{g.save();g.translate(c,c);g.rotate(a);g.fillStyle='#b9d4d6';g.beginPath();
+      g.moveTo(r1,0);g.lineTo((r1+r2)/2,w);g.lineTo(r2,0);g.lineTo((r1+r2)/2,-w);g.fill();g.restore();};
+    for(let i=0;i<16;i++){petal(i*TAU/16,150,420,48);petal((i+.5)*TAU/16,270,440,28);}
+    disc(g,c,c,165,'#e9e2d2'); disc(g,c,c,115,'#3b281e'); disc(g,c,c,55,'#e9e2d2');
+    for(let i=0;i<48;i++){const a=i*TAU/48;disc(g,c+491*Math.cos(a),c+491*Math.sin(a),9,'#2c1d15');}
+  });
+  add(new T.CircleGeometry(R,96),mat('#fff',{map:floor,roughness:.25})).rotation.x=-Math.PI/2;
+
+  // Curved wall, skirting and mouldings
+  mats.wall=mat('#C9C2B4',{side:T.BackSide});
+  ring(R,3.2,1.6,mats.wall);
+  const taupe=mat('#5b4d42',{side:T.BackSide,roughness:.35}), white=mat('#e6e3da',{side:T.BackSide});
+  ring(R-.02,.18,.09,taupe);
+  [2.72,3.14].forEach(y=>ring(R-.05,.07,y,white));
+
+  // Palmette frieze
+  const frieze=tex(256,256,g=>{
+    g.fillStyle='#dedbd2';g.fillRect(0,0,256,256);
+    g.strokeStyle='#aaa69b';g.lineWidth=7;
+    g.beginPath();g.moveTo(20,240);g.lineTo(20,130);g.arc(128,130,108,Math.PI,0);g.lineTo(236,240);g.stroke();
+    for(let i=-4;i<=4;i++){g.beginPath();g.moveTo(128,235);g.quadraticCurveTo(128+i*8,140,128+i*23,65+i*i*5);g.stroke();}
+    g.fillStyle='#a9c3cc';[0,256].forEach(x=>{g.beginPath();g.moveTo(x,110);g.lineTo(x-35,35);g.lineTo(x+35,35);g.fill();});
+  });
+  frieze.wrapS=T.RepeatWrapping;frieze.repeat.x=40;
+  ring(R-.03,.36,2.93,mat('#fff',{map:frieze,side:T.BackSide}));
+
+  // Ribbed dome
+  const ribs=tex(1024,256,g=>{
+    for(let x=0;x<1024;x+=16){
+      g.fillStyle='#d8d3c6';g.fillRect(x,0,10,256);
+      g.fillStyle='#8f887a';g.fillRect(x+10,0,6,256);
+    }
+    const shade=g.createLinearGradient(0,0,0,256);
+    shade.addColorStop(0,'rgba(60,50,40,0)');shade.addColorStop(1,'rgba(60,50,40,.3)');
+    g.fillStyle=shade;g.fillRect(0,0,1024,256);
+  });
+  add(new T.SphereGeometry(R,128,32,0,TAU,0,Math.PI/2),new T.MeshBasicMaterial({map:ribs,side:T.BackSide}),0,3.17,0).scale.y=.35;
+  const flat=c=>new T.MeshBasicMaterial({color:c});
+  // Rings that outline the dome and its centre
+  [[R-.08,.05,3.19],[.65,.06,4.24],[.5,.025,4.22]].forEach(([r,t,y])=>
+    add(new T.TorusGeometry(r,t,12,96),flat('#eee9dd'),0,y,0).rotation.x=Math.PI/2);
+  add(new T.CircleGeometry(.65,64),flat('#a9bfc2'),0,4.25,0).rotation.x=Math.PI/2;
+
+  // Arched double doors (left one shows a library)
+  const door=library=>tex(512,1150,g=>{
+    g.fillStyle='#5b4d42';g.fillRect(0,0,512,1150);
+    g.strokeStyle='#b89b62';g.lineWidth=5;g.strokeRect(14,14,484,1122);
+    [70,290].forEach(x=>{
+      g.save();g.beginPath();g.moveTo(x,1070);g.lineTo(x,200);g.arc(x+76,200,76,Math.PI,0);g.lineTo(x+152,1070);g.closePath();g.clip();
+      g.fillStyle=library?'#e4ecef':'#8d7c6b';g.fillRect(x,100,152,980);
+      if(library)for(let y=200;y<1050;y+=105){
+        const colors=['#d8caa5','#8e3a3a','#3d5c86','#cfc8b5','#b98a4a'];
+        for(let i=0;i<14;i++){g.fillStyle=colors[(i+y)%5];g.fillRect(x+i*11,y+(i%3)*5,9,78-(i%3)*5);}
+        g.fillStyle='#b7c6cc';g.fillRect(x,y+78,152,12);
+      }
+      g.fillStyle='#c5a96c';[30,118].forEach(d=>g.fillRect(x+d,100,4,980));
+      [760,800].forEach(y=>g.fillRect(x,y,152,4));
+      g.restore();g.stroke();
+    });
+    g.fillStyle='#d1b16a';g.fillRect(234,660,10,100);g.fillRect(268,660,10,100);
+  });
+  [[-.72,true],[.72,false]].forEach(([a,lib])=>{
+    const r=R-.09, d=add(new T.PlaneGeometry(1.15,2.55),mat('#fff',{map:door(lib),roughness:.3}),r*Math.sin(a),1.275,-r*Math.cos(a));
+    d.rotation.y=-a;
+  });
+
+  // Framed painting
+  const art=tex(256,320,g=>{
+    g.fillStyle='#3a2617';g.fillRect(0,0,256,320);g.fillStyle='#e8dfc4';g.fillRect(22,22,212,276);
+    g.lineWidth=6;['#c7a05a','#7d97a0','#5b4330','#c7a05a','#7d97a0'].forEach((c,i)=>{
+      g.strokeStyle=c;g.beginPath();g.moveTo(45,80+i*38);g.bezierCurveTo(100,40+i*45,150,130+i*30,212,75+i*42);g.stroke();});
+  });
+  add(new T.PlaneGeometry(.55,.69),mat('#fff',{map:art}),0,1.6,-R+.03);
+
+  // Tulip table
+  const gold=mat('#c9a968',{metalness:.4,roughness:.25});
+  const profile=[[0,0],[.3,0],[.29,.02],[.12,.06],[.045,.14],[.028,.35],[.035,.74],[.07,.78],[0,.78]];
+  add(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),48),gold);
+  add(new T.CylinderGeometry(.47,.47,.035,64),mat('#eeece7',{roughness:.15}),0,.8,0);
+
+  // Vase and flowers
+  add(new T.SphereGeometry(.11,32,24),mat('#dcebea',{transparent:true,opacity:.45,roughness:.05}),0,.92,0);
+  mats.flower=mat('#E8A82E');
+  const blue=mat('#7f98cf'), green=mat('#53703d');
+  const bud=new T.SphereGeometry(.055,16,12), dot=new T.SphereGeometry(.025,8,6);
+  for(let i=0;i<9;i++){
+    const a=i*2.4, r=i?.08+(i%3)*.06:0, x=r*Math.cos(a), z=r*Math.sin(a), y=1.27-r*.6;
+    add(bud,mats.flower,x,y,z).scale.y=1.35;
+    const end=new T.Vector3(x,y,z), start=new T.Vector3(0,.9,0);
+    add(new T.TubeGeometry(new T.LineCurve3(start,end),1,.006,6),green);
+  }
+  for(let i=0;i<60;i++){
+    const a=i*2.4, r=.04+(i%7)*.033;
+    add(dot,blue,r*Math.cos(a),1.08+(i%5)*.03,r*Math.sin(a));
+  }
+
+  // Starburst chandelier
+  const crystal=mat('#eef6f8',{metalness:.35,roughness:.1,transparent:true,opacity:.85,flatShading:true});
+  const centre=new T.Vector3(0,2.65,0), up=new T.Vector3(0,1,0);
+  add(new T.CylinderGeometry(.012,.012,1.45,8),gold,0,3.37,0);
+  add(new T.SphereGeometry(.1,16,12),gold,0,2.65,0);
+  for(let i=0;i<46;i++){
+    const y=1-2*(i+.5)/46, r=Math.sqrt(1-y*y), a=i*2.39996, len=.3+(i%3)*.07;
+    const dir=new T.Vector3(r*Math.cos(a),y,r*Math.sin(a));
+    const spike=add(new T.ConeGeometry(.035,len,4),crystal);
+    spike.position.copy(centre).addScaledVector(dir,.1+len/2);
+    spike.quaternion.setFromUnitVectors(up,dir);
+  }
+}
+
+function setupVR(){
+  const T=AFRAME.THREE, renderer=scene.renderer, stereo=new T.StereoCamera();
+  stereo.eyeSep=.064; stereo.aspect=.5;
+  const original=renderer.render.bind(renderer), size=new T.Vector2();
+  let active=false, saved, raw=null, offset=null;
+  const euler=new T.Euler(), q=new T.Quaternion(), turn=new T.Quaternion();
+  const z=new T.Vector3(0,0,1), up=new T.Vector3(0,1,0);
+  const fix=new T.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2), rad=T.MathUtils.degToRad;
+  const heading=quat=>new T.Euler().setFromQuaternion(quat,'YXZ').y;
+
+  // Only the heading is recentered, so the horizon stays level
+  function recenter(){if(raw)offset=heading(saved)-heading(raw);}
+  function orientation(e){
+    if(e.alpha==null||e.beta==null||e.gamma==null)return;
+    const angle=screen.orientation?.angle ?? window.orientation ?? 0;
+    euler.set(rad(e.beta),rad(e.alpha),-rad(e.gamma),'YXZ');
+    raw=new T.Quaternion().setFromEuler(euler).multiply(fix).multiply(q.setFromAxisAngle(z,-rad(angle)));
+    if(offset===null)recenter();
+    view.object3D.quaternion.copy(turn.setFromAxisAngle(up,offset)).multiply(raw);
+  }
+
+  renderer.render=function(world,camera){
+    if(!active||camera!==scene.camera)return original(world,camera);
+    camera.updateMatrixWorld(true); stereo.update(camera);
+    renderer.getSize(size); const w=Math.floor(size.x/2), h=size.y;
+    renderer.setScissorTest(true);
+    renderer.setViewport(0,0,w,h);renderer.setScissor(0,0,w,h);original(world,stereo.cameraL);
+    renderer.setViewport(w,0,size.x-w,h);renderer.setScissor(w,0,size.x-w,h);original(world,stereo.cameraR);
+    renderer.setScissorTest(false);renderer.setViewport(0,0,size.x,h);
+  };
+
+  function setMode(on){
+    active=on; $('panel').hidden=on; $('exit').hidden=!on;
+    view.setAttribute('look-controls','enabled',!on);
+    view.setAttribute('wasd-controls','enabled',!on);
+  }
+  $('enter').onclick=async()=>{
+    const status=$('status');
+    if(!window.isSecureContext){status.textContent='Use HTTPS for sensors';return;}
+    if(!window.DeviceOrientationEvent){status.textContent='Orientation unavailable';return;}
+    try{
+      if(typeof DeviceOrientationEvent.requestPermission==='function' &&
+         await DeviceOrientationEvent.requestPermission()!=='granted'){status.textContent='Permission denied';return;}
+    }catch(e){status.textContent='Sensor permission failed';return;}
+    document.documentElement.requestFullscreen?.()?.catch(()=>{});
+    saved=view.object3D.quaternion.clone(); raw=null; offset=null;
+    setMode(true);
+    window.addEventListener('deviceorientation',orientation);
+  };
+  $('exit').onclick=()=>{
+    window.removeEventListener('deviceorientation',orientation);
+    view.object3D.quaternion.copy(saved);
+    setMode(false);
+    if(document.fullscreenElement)document.exitFullscreen();
+  };
+  scene.canvas.addEventListener('click',()=>{if(active)recenter();});
+}
+
+const start=()=>{build();setupVR();};
+scene.hasLoaded?start():scene.addEventListener('loaded',start);
+</script>
+</body>
+</html>
